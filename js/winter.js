@@ -1,52 +1,114 @@
-const month = Number(new Intl.DateTimeFormat('en', { timeZone: 'Europe/Berlin', month: 'numeric' }).format(new Date()));
-if ([12, 1, 2].includes(month)) showWinter();
+const preference = 'strikeclub-winter-snow';
+const berlinDate = new Intl.DateTimeFormat('en', { timeZone: 'Europe/Berlin', month: 'numeric', day: 'numeric' });
+const date = Object.fromEntries(berlinDate.formatToParts(new Date()).map(({ type, value }) => [type, Number(value)]));
+if ([12, 1, 2].includes(date.month)) showWinter(date.month === 12 || (date.month === 1 && date.day <= 6));
 
-function showWinter() {
-  document.documentElement.classList.add('strike-winter');
+function node(tag, className) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  return element;
+}
+
+function makeSnow() {
+  const snow = node('div', 'strike-winter-snow');
+  const shapes = ['❄', '❅', '❆', '❄', '·'];
+  for (let i = 0; i < 58; i++) {
+    const depth = i % 3;
+    const flake = node('span', depth === 2 ? 'strike-winter-near' : '');
+    const duration = 13 + (2 - depth) * 5 + (i % 7);
+    const drift = ((i % 9) - 4) * 0.9;
+    const turn = i % 2 ? 80 + depth * 20 : -80 - depth * 20;
+    flake.textContent = shapes[i % shapes.length];
+    flake.style.setProperty('--snow-x', `${(i * 43.3 + 5) % 100}%`);
+    flake.style.setProperty('--snow-size', `${0.62 + depth * 0.28 + (i % 4) * 0.11}rem`);
+    flake.style.setProperty('--snow-opacity', String(0.7 + depth * 0.14));
+    flake.style.setProperty('--snow-time', `${duration}s`);
+    flake.style.setProperty('--snow-delay', `${-(i * 5.37 % duration)}s`);
+    flake.style.setProperty('--snow-drift', `${drift}rem`);
+    flake.style.setProperty('--snow-crosswind', `${drift * -0.65}rem`);
+    flake.style.setProperty('--snow-turn', `${turn}deg`);
+    flake.style.setProperty('--snow-reverse', `${turn * -0.62}deg`);
+    snow.append(flake);
+  }
+  return snow;
+}
+
+function makeLights() {
+  const lights = node('div', 'strike-winter-lights');
+  const colors = ['#e45349', '#ffbd55', '#55b77d', '#70b4ff', '#ffd77e'];
+  for (let i = 0; i < 31; i++) {
+    const wire = node('span', 'strike-winter-wire');
+    const bulb = node('i', 'strike-winter-bulb');
+    bulb.style.setProperty('--bulb-color', colors[i % colors.length]);
+    bulb.style.setProperty('--bulb-angle', `${i % 2 ? 14 : -11}deg`);
+    bulb.style.setProperty('--bulb-time', `${2.8 + (i % 6) * 0.67}s`);
+    bulb.style.setProperty('--bulb-delay', `${-(i * 1.53 % 6)}s`);
+    wire.append(bulb);
+    lights.append(wire);
+  }
+  return lights;
+}
+
+function makeSparkles(festive) {
+  const sparkles = node('div', 'strike-winter-sparkles');
+  for (let i = 0; i < 8; i++) {
+    const sparkle = node('span');
+    const edge = 2 + i % 5;
+    sparkle.textContent = i % 3 === 0 ? '✧' : '✦';
+    sparkle.style.setProperty('--spark-color', festive ? '#f6cd78' : '#f5fbff');
+    sparkle.style.setProperty('--spark-x', `${i % 2 ? edge : 100 - edge}%`);
+    sparkle.style.setProperty('--spark-y', `${11 + (i * 21) % 79}%`);
+    sparkle.style.setProperty('--spark-delay', `${-(i * 1.16 % 5.7)}s`);
+    sparkles.append(sparkle);
+  }
+  return sparkles;
+}
+
+function showWinter(festive) {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const layer = document.createElement('div');
-  layer.className = 'strike-winter-snow';
-  layer.setAttribute('aria-hidden', 'true');
-  const toggle = document.createElement('button');
-  toggle.className = 'strike-winter-toggle';
+  const overlay = node('div', 'strike-winter-overlay');
+  overlay.setAttribute('aria-hidden', 'true');
+  document.body.append(overlay);
+  if (getComputedStyle(overlay).position !== 'fixed') {
+    overlay.remove();
+    return;
+  }
+  const toggle = node('button', 'strike-winter-toggle');
   toggle.type = 'button';
-  const icon = document.createElement('span');
+  const icon = node('span');
   icon.textContent = '❄';
   icon.setAttribute('aria-hidden', 'true');
-  const label = document.createElement('span');
-  label.textContent = 'Schnee';
-  toggle.append(icon, label);
+  const text = node('span');
+  text.textContent = 'Winterdeko';
+  toggle.append(icon, text);
+
   let enabled = true;
-  try { enabled = localStorage.getItem('strikeclub-winter-snow') !== 'off'; } catch { /* optional preference */ }
+  try { enabled = localStorage.getItem(preference) !== 'off'; } catch { /* optional preference */ }
+  let lightsAdded = false;
+  let snow = null;
 
   function update() {
-    if (enabled && !reducedMotion.matches && !layer.childElementCount) {
-      const flakes = ['❄', '❅', '❆', '•'];
-      for (let i = 0; i < 30; i++) {
-        const flake = document.createElement('span');
-        flake.textContent = flakes[i % flakes.length];
-        flake.style.setProperty('--snow-x', `${(i * 43.3) % 100}%`);
-        flake.style.setProperty('--snow-size', `${0.45 + (i % 5) * 0.17}rem`);
-        flake.style.setProperty('--snow-time', `${11 + (i % 7) * 2.4}s`);
-        flake.style.setProperty('--snow-delay', `${-(i * 4.17) % 22}s`);
-        flake.style.setProperty('--snow-drift', `${(i % 5 - 2) * 1.1}rem`);
-        flake.style.setProperty('--snow-turn', `${i % 2 ? 110 : -90}deg`);
-        flake.style.setProperty('--snow-opacity', `${0.3 + (i % 6) * 0.08}`);
-        layer.append(flake);
-      }
+    overlay.hidden = !enabled;
+    if (enabled && festive && !lightsAdded) {
+      overlay.append(makeLights(), node('i', 'strike-winter-ornament'), node('i', 'strike-winter-ornament'));
+      lightsAdded = true;
     }
-    layer.hidden = !enabled || reducedMotion.matches;
-    toggle.hidden = reducedMotion.matches;
+    if (enabled && !reducedMotion.matches && !snow) {
+      snow = makeSnow();
+      overlay.append(snow, makeSparkles(festive));
+    }
+    if (snow) snow.hidden = reducedMotion.matches;
+    toggle.hidden = reducedMotion.matches && !festive;
     toggle.setAttribute('aria-pressed', String(enabled));
-    toggle.title = enabled ? 'Schnee ausschalten' : 'Schnee einschalten';
+    toggle.title = enabled ? 'Winterdeko ausschalten' : 'Winterdeko einschalten';
   }
 
   toggle.addEventListener('click', () => {
     enabled = !enabled;
-    try { localStorage.setItem('strikeclub-winter-snow', enabled ? 'on' : 'off'); } catch { /* optional preference */ }
+    try { localStorage.setItem(preference, enabled ? 'on' : 'off'); } catch { /* optional preference */ }
     update();
   });
   reducedMotion.addEventListener('change', update);
-  document.body.append(layer, toggle);
+  document.body.append(toggle);
   update();
 }
