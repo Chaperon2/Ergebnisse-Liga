@@ -217,7 +217,11 @@ function render(scheduleData, meta) {
   }
 
   const teamColors = buildTeamColorMap(matchdays);
-  container.innerHTML = renderTeamLegend(teamColors) + matchdays.map((day) => {
+  const decemberMatch = matchdays.findIndex(day => day.date === '2026-12-09');
+  const winterBreak = decemberMatch >= 0 && matchdays[decemberMatch + 1]?.date === '2027-01-06'
+    ? '<aside class="strike-winter-break"><span aria-hidden="true">❄</span><p><strong>Weihnachtspause</strong><br>Letzter Spieltag am 09.12.2026. Weiter geht es am 06.01.2027.</p></aside>'
+    : '';
+  container.innerHTML = winterBreak + renderTeamLegend(teamColors) + matchdays.map((day) => {
     const played = Number(day.number) <= publishedThrough;
     const next = Number(day.number) === nextNumber;
     const focused = Number(day.number) === Number(focusDay?.number);
